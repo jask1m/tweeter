@@ -1,0 +1,71 @@
+import os
+
+import psycopg
+
+from demo import DEMO_USER_ID
+
+
+# fixed ids keep the demo users the same each time
+USERS = [
+    (DEMO_USER_ID, "Arthur Nguyen", "arthur@example.com", 20, "United States"),
+    (2, "Maya Chen", "maya@example.com", 22, "United States"),
+    (3, "Jordan Patel", "jordan@example.com", 21, "Canada"),
+]
+
+# sample tweets for the demo users
+TWEETS = [
+    (DEMO_USER_ID, "Welcome to Tweeter! This is my first post."),
+    (2, "Building a database-backed app is starting to click."),
+    (3, "Looking forward to seeing this project grow."),
+]
+
+
+def main() -> None:
+    with psycopg.connect(
+        host="db",
+        dbname=os.environ["POSTGRES_DB"],
+        user=os.environ["POSTGRES_USER"],
+        password=os.environ["POSTGRES_PASSWORD"],
+    ) as connection:
+        with connection.cursor() as cursor:
+            for user in USERS:
+                # only add the user if it is not already there
+                cursor.execute(
+                    """
+                    INSERT INTO users (user_id, name, contact, age, country)
+                    VALUES (%s, %s, %s, %s, %s)
+                    ON CONFLICT (user_id) DO NOTHING
+                    """,
+                    user,
+                )
+
+            # make future user ids start after the demo users
+            cursor.execute(
+                """
+                SELECT setval(
+                    pg_get_serial_sequence('users', 'user_id'),
+                    (SELECT MAX(user_id) FROM users)
+                )
+                """
+            )
+
+            for user_id, body in TWEETS:
+                # only add each sample tweet once
+                cursor.execute(
+                    """
+                    INSERT INTO tweets (user_id, body)
+                    SELECT %s, %s
+                    WHERE NOT EXISTS (
+                        SELECT 1
+                        FROM tweets
+                        WHERE user_id = %s AND body = %s
+                    )
+                    """,
+                    (user_id, body, user_id, body),
+                )
+
+    print("Demo users and sample tweets are ready.")
+
+
+if __name__ == "__main__":
+    main()

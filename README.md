@@ -31,6 +31,21 @@ The tables should be `users`, `tweets`, `comments`, `follows`, `likes`, and
 again is safe: Alembic applies each revision only once. This first migration
 creates tables; issue #2 will add sample data.
 
+## Add demo data
+
+After applying the table migration, run the demo-data script from the API
+container:
+
+```sh
+docker compose exec api python seed.py
+docker compose exec api python seed.py
+```
+
+It is safe to run twice: it keeps the same three demo users and sample tweets
+without deleting or duplicating posts that already exist. Then open
+<http://localhost:8000/docs>, run `GET /users`, and confirm the demo accounts
+and IDs appear.
+
 For a new schema change, add a new revision under
 `backend/migrations/versions/`; do not edit an applied revision. The API still
 uses Psycopg with handwritten SQL. Alembic uses SQLAlchemy Core only for schema
