@@ -180,3 +180,63 @@ def undo_retweet(tweet_id: int, db: DbConnection) -> None:
         "DELETE FROM retweets WHERE user_id = %s AND tweet_id = %s",
         (DEMO_USER_ID, tweet_id),
     )
+
+
+@app.post("/tweets/{tweet_id}/comments", status_code=201)
+def create_comment(
+    tweet_id: int, comment: TweetInput, db: DbConnection
+) -> dict[str, int | str]:
+    # do not allow empty comments or comments longer than 500 characters
+    if not comment.body.strip() or len(comment.body) > 500:
+        raise HTTPException(status_code=422, detail="Comment body must be 1 to 500 characters")
+
+    # make sure the tweet exists before adding a comment
+    row = db.execute("SELECT 1 FROM tweets WHERE tweet_id = %s", (tweet_id,)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Tweet not found")
+
+    # save the comment as the demo user
+    row = db.execute(
+        """
+        INSERT INTO comments (tweet_id, user_id, body)
+        VALUES (%s, %s, %s)
+        RETURNING comment_id, tweet_id, user_id, body, created_at
+        """,
+        (tweet_id, DEMO_USER_ID, comment.body),
+    ).fetchone()
+    return {
+        "comment_id": row[0],
+        "tweet_id": row[1],
+        "user_id": row[2],
+        "body": row[3],
+        "created_at": row[4].isoformat(),
+    }
+
+
+@app.get("/tweets/{tweet_id}/comments")
+def list_comments(tweet_id: int, db: DbConnection) -> list[dict[str, int | str]]:
+    # return 404 only when the tweet does not exist
+    row = db.execute("SELECT 1 FROM tweets WHERE tweet_id = %s", (tweet_id,)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Tweet not found")
+
+    # get comments from oldest to newest
+    rows = db.execute(
+        """
+        SELECT comments.comment_id, users.name, comments.body, comments.created_at
+        FROM comments
+        JOIN users ON users.user_id = comments.user_id
+        WHERE comments.tweet_id = %s
+        ORDER BY comments.created_at, comments.comment_id
+        """,
+        (tweet_id,),
+    ).fetchall()
+    return [
+        {
+            "comment_id": row[0],
+            "author": row[1],
+            "body": row[2],
+            "created_at": row[3].isoformat(),
+        }
+        for row in rows
+    ]
