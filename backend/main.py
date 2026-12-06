@@ -240,3 +240,78 @@ def list_comments(tweet_id: int, db: DbConnection) -> list[dict[str, int | str]]
         }
         for row in rows
     ]
+
+
+@app.get("/feed")
+def get_feed(db: DbConnection) -> list[dict[str, int | str | bool | None]]:
+    # combine normal tweets and retweets into one feed
+    rows = db.execute(
+        """
+        WITH feed_items AS (
+            SELECT
+                'tweet'::text AS activity_type,
+                tweets.tweet_id,
+                tweets.user_id AS author_id,
+                authors.name AS author,
+                tweets.body,
+                tweets.created_at AS activity_at,
+                NULL::integer AS retweeted_by_id,
+                NULL::varchar(80) AS retweeted_by,
+                NULL::timestamp with time zone AS retweeted_at
+            FROM tweets
+            JOIN users AS authors ON authors.user_id = tweets.user_id
+
+            UNION ALL
+
+            SELECT
+                'retweet'::text AS activity_type,
+                tweets.tweet_id,
+                tweets.user_id AS author_id,
+                authors.name AS author,
+                tweets.body,
+                retweets.created_at AS activity_at,
+                retweets.user_id AS retweeted_by_id,
+                sharers.name AS retweeted_by,
+                retweets.created_at AS retweeted_at
+            FROM retweets
+            JOIN tweets ON tweets.tweet_id = retweets.tweet_id
+            JOIN users AS authors ON authors.user_id = tweets.user_id
+            JOIN users AS sharers ON sharers.user_id = retweets.user_id
+        )
+        SELECT
+            feed_items.*,
+            (SELECT COUNT(*) FROM likes WHERE likes.tweet_id = feed_items.tweet_id) AS like_count,
+            (SELECT COUNT(*) FROM comments WHERE comments.tweet_id = feed_items.tweet_id) AS comment_count,
+            (SELECT COUNT(*) FROM retweets WHERE retweets.tweet_id = feed_items.tweet_id) AS retweet_count,
+            EXISTS (
+                SELECT 1 FROM likes
+                WHERE likes.tweet_id = feed_items.tweet_id AND likes.user_id = %s
+            ) AS has_liked,
+            EXISTS (
+                SELECT 1 FROM retweets
+                WHERE retweets.tweet_id = feed_items.tweet_id AND retweets.user_id = %s
+            ) AS has_retweeted
+        FROM feed_items
+        ORDER BY feed_items.activity_at DESC, feed_items.tweet_id DESC
+        """,
+        (DEMO_USER_ID, DEMO_USER_ID),
+    ).fetchall()
+    return [
+        {
+            "activity_type": row[0],
+            "tweet_id": row[1],
+            "author_id": row[2],
+            "author": row[3],
+            "body": row[4],
+            "activity_at": row[5].isoformat(),
+            "retweeted_by_id": row[6],
+            "retweeted_by": row[7],
+            "retweeted_at": row[8].isoformat() if row[8] is not None else None,
+            "like_count": row[9],
+            "comment_count": row[10],
+            "retweet_count": row[11],
+            "has_liked": row[12],
+            "has_retweeted": row[13],
+        }
+        for row in rows
+    ]
