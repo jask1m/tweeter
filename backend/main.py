@@ -24,17 +24,28 @@ def database_health(db: DbConnection) -> dict[str, int]:
 
 
 @app.get("/users")
-def list_users(db: DbConnection) -> list[dict[str, int | str]]:
+def list_users(db: DbConnection) -> list[dict[str, int | str | bool]]:
     # get user ids and names, with the demo user first
     rows = db.execute(
         """
-        SELECT user_id, name
+        SELECT
+            users.user_id,
+            users.name,
+            EXISTS (
+                SELECT 1
+                FROM follows
+                WHERE follows.follower_id = %s
+                  AND follows.followee_id = users.user_id
+            ) AS is_following
         FROM users
-        ORDER BY (user_id = %s) DESC, user_id
+        ORDER BY (users.user_id = %s) DESC, users.user_id
         """,
-        (DEMO_USER_ID,),
+        (DEMO_USER_ID, DEMO_USER_ID),
     ).fetchall()
-    return [{"user_id": row[0], "name": row[1]} for row in rows]
+    return [
+        {"user_id": row[0], "name": row[1], "is_following": row[2]}
+        for row in rows
+    ]
 
 
 @app.post("/tweets", status_code=201)
@@ -72,3 +83,100 @@ def delete_tweet(tweet_id: int, db: DbConnection) -> None:
         raise HTTPException(status_code=403, detail="You can only delete your own tweets")
 
     db.execute("DELETE FROM tweets WHERE tweet_id = %s", (tweet_id,))
+
+
+@app.put("/users/{user_id}/follow", status_code=204)
+def follow_user(user_id: int, db: DbConnection) -> None:
+    # do not let a user follow themselves
+    if user_id == DEMO_USER_ID:
+        raise HTTPException(status_code=422, detail="You cannot follow yourself")
+
+    # make sure the user exists before following them
+    row = db.execute("SELECT 1 FROM users WHERE user_id = %s", (user_id,)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    # only add the follow if it is not already there
+    db.execute(
+        """
+        INSERT INTO follows (follower_id, followee_id)
+        VALUES (%s, %s)
+        ON CONFLICT (follower_id, followee_id) DO NOTHING
+        """,
+        (DEMO_USER_ID, user_id),
+    )
+
+
+@app.delete("/users/{user_id}/follow", status_code=204)
+def unfollow_user(user_id: int, db: DbConnection) -> None:
+    # make sure the user exists before unfollowing them
+    row = db.execute("SELECT 1 FROM users WHERE user_id = %s", (user_id,)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    db.execute(
+        "DELETE FROM follows WHERE follower_id = %s AND followee_id = %s",
+        (DEMO_USER_ID, user_id),
+    )
+
+
+@app.put("/tweets/{tweet_id}/like", status_code=204)
+def like_tweet(tweet_id: int, db: DbConnection) -> None:
+    # make sure the tweet exists before liking it
+    row = db.execute("SELECT 1 FROM tweets WHERE tweet_id = %s", (tweet_id,)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Tweet not found")
+
+    # only add the like if it is not already there
+    db.execute(
+        """
+        INSERT INTO likes (user_id, tweet_id)
+        VALUES (%s, %s)
+        ON CONFLICT (user_id, tweet_id) DO NOTHING
+        """,
+        (DEMO_USER_ID, tweet_id),
+    )
+
+
+@app.delete("/tweets/{tweet_id}/like", status_code=204)
+def unlike_tweet(tweet_id: int, db: DbConnection) -> None:
+    # make sure the tweet exists before removing the like
+    row = db.execute("SELECT 1 FROM tweets WHERE tweet_id = %s", (tweet_id,)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Tweet not found")
+
+    db.execute(
+        "DELETE FROM likes WHERE user_id = %s AND tweet_id = %s",
+        (DEMO_USER_ID, tweet_id),
+    )
+
+
+@app.put("/tweets/{tweet_id}/retweet", status_code=204)
+def retweet(tweet_id: int, db: DbConnection) -> None:
+    # make sure the original tweet exists before sharing it
+    row = db.execute("SELECT 1 FROM tweets WHERE tweet_id = %s", (tweet_id,)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Tweet not found")
+
+    # only add the retweet if it is not already there
+    db.execute(
+        """
+        INSERT INTO retweets (user_id, tweet_id)
+        VALUES (%s, %s)
+        ON CONFLICT (user_id, tweet_id) DO NOTHING
+        """,
+        (DEMO_USER_ID, tweet_id),
+    )
+
+
+@app.delete("/tweets/{tweet_id}/retweet", status_code=204)
+def undo_retweet(tweet_id: int, db: DbConnection) -> None:
+    # make sure the tweet exists before removing the retweet
+    row = db.execute("SELECT 1 FROM tweets WHERE tweet_id = %s", (tweet_id,)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Tweet not found")
+
+    db.execute(
+        "DELETE FROM retweets WHERE user_id = %s AND tweet_id = %s",
+        (DEMO_USER_ID, tweet_id),
+    )
