@@ -1,0 +1,121 @@
+@import "tailwindcss";
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#fafaf5, #17221f);
+  --surface: light-dark(#fffef9, #1d2a25);
+  --ink: light-dark(#182f27, #e6eee8);
+  --faded: light-dark(#54665e, #adbbb3);
+  --line: light-dark(#d5dcd2, #40534a);
+  --wash: light-dark(#edf2e8, #2a3930);
+  --action: light-dark(#205842, #b6e0b3);
+  --on-action: light-dark(#fffef9, #173023);
+  --danger: light-dark(#a1372e, #fbaca3);
+  --rule: 1px solid var(--line);
+  font-family: "Instrument Sans", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+@theme inline {
+  --color-background: var(--surface);
+  --color-foreground: var(--ink);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--ink);
+  --color-border: var(--line);
+  --color-input: var(--line);
+  --color-primary: var(--action);
+  --color-primary-foreground: var(--on-action);
+  --color-secondary: var(--wash);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: var(--wash);
+  --color-muted-foreground: var(--faded);
+  --color-accent: var(--wash);
+  --color-accent-foreground: var(--ink);
+  --color-ring: var(--action);
+  --color-destructive: var(--danger);
+}
+
+body { margin: 0; min-height: 100vh; }
+button:not(:disabled) { cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--action); outline-offset: 3px; }
+.shell { max-width: 1136px; margin-inline: auto; padding-inline: clamp(18px, 4vw, 48px); }
+.mast { background: #193c2f; color: #f7f8e8; }
+.mast-inner, .brand, .session, .titleline, .side-title, .person, .user-info,
+.post-row, .byline, .actions, .reshare, .compose-row, .compose-foot, .mobile-nav {
+  display: flex; align-items: center;
+}
+.mast-inner, .titleline, .side-title, .person { justify-content: space-between; gap: 10px; }
+.mast-inner { min-height: 74px; padding-block: 14px; }
+.brand { gap: 10px; font: italic 600 34px/1 Georgia, serif; letter-spacing: -1.8px; }
+.mark { display: grid; place-items: center; width: 37px; height: 37px; border-radius: 50%; background: #d7eb9c; color: #193c2f; }
+.session { gap: 10px; font-size: 14px; font-weight: 550; }
+.initials { font: 650 12px/1 system-ui, sans-serif; letter-spacing: .035em; }
+.tone-1 { background: #dbe8bd; color: #324b27; }
+.tone-2 { background: #f4d6c0; color: #764126; }
+.tone-0 { background: #d2e4eb; color: #345563; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(214px, 26%); gap: clamp(20px, 3vw, 40px); align-items: start; margin-block: 32px 48px; }
+.feed, .post-body { min-width: 0; }
+.titleline { align-items: baseline; margin-bottom: 18px; }
+h1, .side-title h2, .empty h3, [data-slot="alert-dialog-title"] { font-family: Georgia, serif; font-weight: 500; }
+h1 { font-size: clamp(36px, 5vw, 50px); line-height: 1.1; letter-spacing: -.045em; }
+.date, .counter { font: 12px/1.4 ui-monospace, monospace; letter-spacing: .045em; color: var(--faded); }
+.date { text-transform: uppercase; }
+.composer { background: var(--surface); border: var(--rule); border-radius: 12px; padding: 17px; margin-bottom: 21px; }
+.compose-row, .post-row { gap: 12px; align-items: flex-start; }
+.tweet-input { border-color: transparent; padding: 6px 3px; min-height: 70px; font-size: 16px; resize: vertical; }
+.compose-foot { justify-content: flex-end; gap: 14px; border-top: var(--rule); padding-top: 10px; }
+.stream-head { border-bottom: 1px solid var(--ink); padding-bottom: 8px; font-size: 12px; font-weight: 650; letter-spacing: .09em; text-transform: uppercase; }
+.post { padding: 19px 0 14px; border-bottom: var(--rule); }
+.post-body { flex: 1; }
+.byline { gap: 9px; flex-wrap: wrap; }
+.byline strong, .person strong { font-weight: 620; font-size: 14px; }
+.byline time, .secondary { color: var(--faded); font-size: 12px; }
+.body-text { margin-top: 3px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.55; }
+.actions { flex-wrap: wrap; gap: 12px; margin-top: 6px; }
+.action, .delete-trigger { color: var(--faded); }
+.action { padding-inline: 7px; }
+.action[aria-pressed="true"], .action[aria-expanded="true"] { background: var(--wash); color: var(--action); }
+.delete-trigger { margin-left: auto; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; }
+.delete-trigger:hover { background: var(--wash); color: var(--danger); }
+.reshare { gap: 6px; margin: 0 0 8px 52px; color: var(--action); font-size: 12px; }
+.people { padding: 16px; margin-top: 5px; background: var(--wash); border: var(--rule); border-radius: 12px; }
+.side-title { margin-bottom: 12px; }
+.side-title h2 { font-size: 25px; line-height: 1.2; letter-spacing: -.035em; }
+.person { border-top: var(--rule); padding-block: 12px; flex-wrap: wrap; row-gap: 6px; }
+.person:last-child { padding-bottom: 0; }
+.user-info { gap: 8px; }
+.mobile-nav { display: none; }
+.thread { margin-top: 12px; padding: 12px 14px; background: var(--wash); border-inline-start: 2px solid var(--action); border-radius: 0 8px 8px 0; }
+.thread h3 { font-size: 14px; font-weight: 650; }
+.comment { padding-block: 10px; border-bottom: var(--rule); }
+.reply-input { margin-top: 10px; min-height: 52px; background: var(--surface); }
+.reply .compose-foot { border: 0; padding-top: 6px; }
+.error-text:not(:empty) { color: var(--danger); margin: 8px 0; font-size: 14px; }
+.notice { background: var(--wash); border: var(--rule); border-radius: 8px; padding: 9px 12px; margin-bottom: 12px; font-size: 13px; }
+.empty { text-align: center; padding: 36px 14px; }
+.empty svg { margin: 0 auto 8px; color: var(--action); }
+.empty h3, [data-slot="alert-dialog-title"] { font-size: 24px; }
+.empty p { color: var(--faded); margin: 6px 0 14px; }
+.skeleton-row { display: grid; gap: 10px; padding: 24px 0; border-bottom: var(--rule); }
+.confirm-dialog { max-width: min(360px, calc(100% - 32px)); }
+.danger-button { background: #9a382f; color: white; }
+.danger-button:hover { background: #832d27; }
+
+@media (max-width: 680px) {
+  .mast-inner { min-height: 62px; }
+  .mobile-nav { display: flex; gap: 6px; padding-top: 10px; }
+  .layout { display: block; margin-top: 18px; }
+  .layout[data-page="feed"] .people, .layout[data-page="people"] .feed { display: none; }
+  .people { margin: 0; }
+  .date { font-size: 11px; }
+  .post-row, .compose-row { gap: 9px; }
+  .reshare { margin-left: 0; }
+  .thread { margin-left: -32px; }
+  .actions { gap: 8px; }
+  .confirm-dialog { width: calc(100% - 32px); }
+}
+@media (pointer: coarse) {
+  button, .delete-trigger { min-height: 44px; min-width: 44px; }
+  textarea { font-size: 16px; }
+}

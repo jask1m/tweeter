@@ -1,3 +1,4 @@
+import argparse
 import os
 
 import psycopg
@@ -20,7 +21,7 @@ TWEETS = [
 ]
 
 
-def main() -> None:
+def main(*, if_empty: bool = False) -> None:
     with psycopg.connect(
         host="db",
         dbname=os.environ["POSTGRES_DB"],
@@ -28,6 +29,12 @@ def main() -> None:
         password=os.environ["POSTGRES_PASSWORD"],
     ) as connection:
         with connection.cursor() as cursor:
+            # Serialize startup and manual seeds so both see the last committed seed.
+            cursor.execute("LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE")
+            if if_empty and cursor.execute("SELECT 1 FROM users LIMIT 1").fetchone():
+                print("Existing accounts found. Keeping saved demo activity.")
+                return
+
             for user in USERS:
                 # only add the user if it is not already there
                 cursor.execute(
@@ -68,4 +75,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--if-empty", action="store_true", help="Seed only a fresh database")
+    main(if_empty=parser.parse_args().if_empty)
