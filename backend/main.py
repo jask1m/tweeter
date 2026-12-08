@@ -11,6 +11,11 @@ class TweetInput(BaseModel):
     body: str
 
 
+def validate_tweet_body(body: str) -> None:
+    if not body.strip() or len(body) > 500:
+        raise HTTPException(status_code=422, detail="Tweet body must be 1 to 500 characters")
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
@@ -50,9 +55,7 @@ def list_users(db: DbConnection) -> list[dict[str, int | str | bool]]:
 
 @app.post("/tweets", status_code=201)
 def create_tweet(tweet: TweetInput, db: DbConnection) -> dict[str, int | str]:
-    # do not allow empty tweets or tweets longer than 500 characters
-    if not tweet.body.strip() or len(tweet.body) > 500:
-        raise HTTPException(status_code=422, detail="Tweet body must be 1 to 500 characters")
+    validate_tweet_body(tweet.body)
 
     # save the new tweet as the demo user
     row = db.execute(
@@ -69,6 +72,19 @@ def create_tweet(tweet: TweetInput, db: DbConnection) -> dict[str, int | str]:
         "body": row[2],
         "created_at": row[3].isoformat(),
     }
+
+
+@app.put("/tweets/{tweet_id}", status_code=204)
+def edit_tweet(tweet_id: int, tweet: TweetInput, db: DbConnection) -> None:
+    validate_tweet_body(tweet.body)
+    updated = db.execute(
+        "UPDATE tweets SET body = %s WHERE tweet_id = %s AND user_id = %s",
+        (tweet.body, tweet_id, DEMO_USER_ID),
+    )
+    if updated.rowcount == 0:
+        if db.execute("SELECT 1 FROM tweets WHERE tweet_id = %s", (tweet_id,)).fetchone() is None:
+            raise HTTPException(status_code=404, detail="Tweet not found")
+        raise HTTPException(status_code=403, detail="You can only edit your own tweets")
 
 
 @app.delete("/tweets/{tweet_id}", status_code=204)

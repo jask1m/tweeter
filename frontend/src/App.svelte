@@ -18,6 +18,7 @@
   const pendingUsers = new SvelteSet<number>();
   let page = $state<"feed" | "people">("feed");
   let thread = $state<string | null>(null);
+  let editor = $state<string | null>(null);
   let notice = $state("");
   let tweetError = $state("");
   let followError = $state("");
@@ -36,6 +37,18 @@
     await write("/tweets", "POST", body);
     notice = "Tweet published.";
     await feed.refresh();
+  }
+
+  async function editTweet(id: number, body: string) {
+    pendingTweets.add(id);
+    try {
+      await write("/tweets/" + id, "PUT", body);
+      feed.items = feed.items.map((entry) => entry.tweet_id === id ? { ...entry, body } : entry);
+      notice = "Tweet updated.";
+      await feed.refresh();
+    } finally {
+      pendingTweets.delete(id);
+    }
   }
 
   async function changeTweet(item: Activity, action: "like" | "retweet" | "delete") {
@@ -112,7 +125,7 @@
       {:else}
         {#each feed.items as item (activityKey(item))}
           {@const key = activityKey(item)}
-          <ActivityRow {item} own={item.author_id === me?.user_id} busy={pendingTweets.has(item.tweet_id)}
+          <ActivityRow {item} bind:editor saveEdit={(body) => editTweet(item.tweet_id, body)} own={item.author_id === me?.user_id} busy={pendingTweets.has(item.tweet_id)}
             expanded={thread === key} setExpanded={(open) => { thread = open ? key : null; }}
             change={(action) => changeTweet(item, action)} refreshFeed={feed.refresh} />
         {/each}

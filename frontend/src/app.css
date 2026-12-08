@@ -76,7 +76,7 @@ h1 { font-size: clamp(36px, 5vw, 50px); line-height: 1.1; letter-spacing: -.045e
 .action, .delete-trigger { color: var(--faded); }
 .action { padding-inline: 7px; }
 .action[aria-pressed="true"], .action[aria-expanded="true"] { background: var(--wash); color: var(--action); }
-.delete-trigger { margin-left: auto; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; }
+.delete-trigger { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; }
 .delete-trigger:hover { background: var(--wash); color: var(--danger); }
 .reshare { gap: 6px; margin: 0 0 8px 52px; color: var(--action); font-size: 12px; }
 .people { padding: 16px; margin-top: 5px; background: var(--wash); border: var(--rule); border-radius: 12px; }
