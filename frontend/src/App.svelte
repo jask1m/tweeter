@@ -16,7 +16,11 @@
   const me = $derived(people.items[0]);
   const pendingTweets = new SvelteSet<number>();
   const pendingUsers = new SvelteSet<number>();
-  let page = $state<"feed" | "people">("feed");
+  const myTimeline = window.location.pathname.replace(/\/$/, "") === "/me";
+  let showPeople = $state(false);
+  const visibleItems = $derived(myTimeline
+    ? feed.items.filter((item) => (item.activity_type === "retweet" ? item.retweeted_by_id : item.author_id) === me?.user_id)
+    : feed.items);
   let thread = $state<string | null>(null);
   let editor = $state<string | null>(null);
   let notice = $state("");
@@ -98,32 +102,33 @@
 </div></header>
 
 <div class="shell">
-  <nav class="mobile-nav" aria-label="Tweeter views">
-    <Button variant={page === "feed" ? "secondary" : "ghost"} aria-pressed={page === "feed"} onclick={() => page = "feed"}>Home Feed</Button>
-    <Button variant={page === "people" ? "secondary" : "ghost"} aria-pressed={page === "people"} onclick={() => page = "people"}>People</Button>
+  <nav class="view-nav" aria-label="Tweeter views">
+    <Button href="/" variant={!myTimeline && !showPeople ? "secondary" : "ghost"} aria-current={!myTimeline && !showPeople ? "page" : undefined}>Home Feed</Button>
+    <Button href="/me" variant={myTimeline && !showPeople ? "secondary" : "ghost"} aria-current={myTimeline && !showPeople ? "page" : undefined}>Me</Button>
+    <Button class="people-tab" variant={showPeople ? "secondary" : "ghost"} aria-pressed={showPeople} onclick={() => showPeople = true}>People</Button>
   </nav>
-  <div class="layout" data-page={page}>
+  <div class="layout" data-page={showPeople ? "people" : "feed"}>
     <main class="feed">
-      <div class="titleline"><h1>Home Feed</h1><span class="date">{today}</span></div>
+      <div class="titleline"><h1>{myTimeline ? "My activity" : "Home Feed"}</h1><span class="date">{today}</span></div>
       <Composer user={me} submit={publish} />
       <div role="status" class:notice={notice !== ""}>{notice}</div>
       {#if tweetError}<p class="error-text" role="alert">{tweetError}</p>{/if}
-      <h2 class="stream-head">Latest activity</h2>
-      {#if feed.error}
+      <h2 class="stream-head">{myTimeline ? "My tweets and retweets" : "Latest activity"}</h2>
+      {#if feed.error || (myTimeline && people.error)}
         <div class="empty" role="alert"><CloudOff /><h3>Feed unavailable</h3>
-          <p>{errorText(feed.error)}</p><Button variant="outline" onclick={feed.refresh}>Try again</Button></div>
+          <p>{errorText(feed.error || people.error)}</p><Button variant="outline" onclick={feed.error ? feed.refresh : people.refresh}>Try again</Button></div>
       {/if}
-      {#if feed.loading && !feed.items.length}
+      {#if (feed.loading || (myTimeline && people.loading)) && !visibleItems.length}
         <div aria-busy="true" aria-label="Loading tweets">
           {#each [1, 2, 3] as index (index)}
             <div class="skeleton-row"><Skeleton class="h-3 w-1/4" /><Skeleton class="h-3 w-4/5" /></div>
           {/each}
         </div>
-      {:else if !feed.items.length && !feed.error}
-        <div class="empty"><Feather /><h3>No tweets yet</h3><p>Start the conversation with the first tweet.</p>
+      {:else if !visibleItems.length && !feed.error && !(myTimeline && people.error)}
+        <div class="empty"><Feather /><h3>{myTimeline ? "No activity yet" : "No tweets yet"}</h3><p>{myTimeline ? "Your tweets and retweets will appear here." : "Start the conversation with the first tweet."}</p>
           <Button variant="outline" onclick={() => document.getElementById("tweet-body")?.focus()}>Write a tweet</Button></div>
       {:else}
-        {#each feed.items as item (activityKey(item))}
+        {#each visibleItems as item (activityKey(item))}
           {@const key = activityKey(item)}
           <ActivityRow {item} bind:editor saveEdit={(body) => editTweet(item.tweet_id, body)} own={item.author_id === me?.user_id} busy={pendingTweets.has(item.tweet_id)}
             expanded={thread === key} setExpanded={(open) => { thread = open ? key : null; }}

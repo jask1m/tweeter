@@ -42,7 +42,7 @@ button:focus-visible { outline: 2px solid var(--action); outline-offset: 3px; }
 .shell { max-width: 1136px; margin-inline: auto; padding-inline: clamp(18px, 4vw, 48px); }
 .mast { background: #193c2f; color: #f7f8e8; }
 .mast-inner, .brand, .session, .titleline, .side-title, .person, .user-info,
-.post-row, .byline, .actions, .reshare, .compose-row, .compose-foot, .mobile-nav {
+.post-row, .byline, .actions, .reshare, .compose-row, .compose-foot, .view-nav {
   display: flex; align-items: center;
 }
 .mast-inner, .titleline, .side-title, .person { justify-content: space-between; gap: 10px; }
@@ -85,7 +85,8 @@ h1 { font-size: clamp(36px, 5vw, 50px); line-height: 1.1; letter-spacing: -.045e
 .person { border-top: var(--rule); padding-block: 12px; flex-wrap: wrap; row-gap: 6px; }
 .person:last-child { padding-bottom: 0; }
 .user-info { gap: 8px; }
-.mobile-nav { display: none; }
+.view-nav { gap: 6px; padding-top: 10px; }
+.view-nav .people-tab { display: none; }
 .thread { margin-top: 12px; padding: 12px 14px; background: var(--wash); border-inline-start: 2px solid var(--action); border-radius: 0 8px 8px 0; }
 .thread h3 { font-size: 14px; font-weight: 650; }
 .comment { padding-block: 10px; border-bottom: var(--rule); }
@@ -104,7 +105,7 @@ h1 { font-size: clamp(36px, 5vw, 50px); line-height: 1.1; letter-spacing: -.045e
 
 @media (max-width: 680px) {
   .mast-inner { min-height: 62px; }
-  .mobile-nav { display: flex; gap: 6px; padding-top: 10px; }
+  .view-nav .people-tab { display: inline-flex; }
   .layout { display: block; margin-top: 18px; }
   .layout[data-page="feed"] .people, .layout[data-page="people"] .feed { display: none; }
   .people { margin: 0; }
