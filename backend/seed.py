@@ -18,6 +18,18 @@ TWEETS = [
     (DEMO_USER_ID, "Welcome to Tweeter! This is my first post."),
     (2, "Building a database-backed app is starting to click."),
     (3, "Looking forward to seeing this project grow."),
+    (DEMO_USER_ID, "test1"),
+    (2, "abc"),
+    (3, "def"),
+    (DEMO_USER_ID, "test2"),
+    (2, "Good Morning"),
+    (3, "Hello World"),
+    (DEMO_USER_ID, "ghi"),
+    (2, "jkl"),
+    (3, "Database"),
+    (DEMO_USER_ID, "Docker"),
+    (2, "I hope this works"),
+    (3, "mno"),
 ]
 
 
